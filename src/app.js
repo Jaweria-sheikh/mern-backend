@@ -7,17 +7,34 @@ import orderRoutes from './routes/orderRoutes.js';
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || '')
+const defaultOrigins = [
+  'https://mern-frontend-jaweria2.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+];
+
+const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
 
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
+
 app.use(
   cors({
-    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+    origin: function (origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   })
 );
+
 app.use(express.json());
 
 // Ensure MongoDB Atlas connection is established before handling API routes
